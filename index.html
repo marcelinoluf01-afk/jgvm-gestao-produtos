@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#19366b">
+<title>JGVM | Gestão de Produtos</title>
+<style>
+:root{--azul:#19366b;--azul2:#10264c;--verde:#63bd25;--verde2:#4c9d18;--laranja:#f39a25;--fundo:#ededed;--branco:#fff;--texto:#252525;--vermelho:#d93636;--cinza:#707070}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);font-family:Arial,Helvetica,sans-serif;color:var(--texto)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:7px;font-weight:700}
+.hidden{display:none!important}
+.login-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:25px}
+.brand{display:flex;align-items:center;gap:12px;color:var(--azul);font-size:clamp(30px,7vw,54px);font-weight:900;letter-spacing:1px;margin-bottom:35px}
+.brand-mark{width:65px;height:65px;border-radius:14px;background:linear-gradient(145deg,#315da2,#10264c);display:grid;place-items:center;color:white;font-size:34px}
+.login-card{background:#f8f8f8;width:min(100%,600px);padding:clamp(22px,5vw,55px);box-shadow:0 2px 12px #00000012}
+.field{margin-bottom:18px}
+.field label{display:block;font-weight:700;margin:0 0 8px}
+.field input,.field select,.field textarea{width:100%;padding:16px 15px;border:3px solid var(--laranja);border-radius:2px;background:white;outline:none;min-height:54px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--azul)}
+.password-box{display:flex}
+.password-box input{flex:1;min-width:0}
+.password-box button{background:#eee;border:3px solid var(--laranja);border-left:0;padding:0 16px;font-size:20px}
+.big-btn{width:100%;padding:20px 15px;background:var(--verde);color:#050505;font-size:22px;min-height:68px;box-shadow:0 5px 0 var(--verde2);margin:16px 0 8px}
+.big-btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--verde2)}
+.msg{font-weight:700;line-height:1.45;margin-top:16px}
+.error{color:var(--vermelho)}
+.warning{color:#a45c00}
+.muted{color:var(--cinza);font-size:13px;line-height:1.5}
+.app-header{background:var(--azul);color:white;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}
+.app-title{font-size:22px;font-weight:900}
+.app-sub{font-size:12px;opacity:.8;margin-top:3px}
+.logout{background:white;color:var(--azul);padding:12px 16px;min-height:44px}
+.layout{display:grid;grid-template-columns:245px 1fr;min-height:calc(100vh - 68px)}
+.sidebar{background:var(--azul2);padding:18px 12px}
+.nav-btn{width:100%;text-align:left;padding:15px 14px;margin:4px 0;background:transparent;color:white;font-size:15px;border-radius:6px;min-height:48px}
+.nav-btn.active,.nav-btn:hover{background:#31558c}
+main{padding:24px;min-width:0;max-width:1500px;width:100%;margin:0 auto}
+h1{font-size:26px;margin:0 0 20px;color:var(--azul)}
+h2{font-size:20px;margin:0 0 16px;color:var(--azul)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:25px}
+.card{background:white;padding:20px;border-radius:8px;box-shadow:0 2px 8px #0000000b;border-left:5px solid var(--azul)}
+.card small{display:block;color:var(--cinza);font-weight:700}
+.card strong{display:block;font-size:30px;margin-top:10px}
+.panel{background:white;padding:22px;border-radius:8px;margin-bottom:20px;box-shadow:0 2px 8px #00000009}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.full{grid-column:1/-1}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn{padding:13px 17px;min-height:46px;background:var(--azul);color:white}
+.btn.green{background:var(--verde);color:#111}
+.btn.orange{background:var(--laranja);color:#111}
+.btn.red{background:var(--vermelho);color:white}
+.btn.gray{background:#e5e5e5;color:#222}
+.search{width:100%;padding:15px;border:2px solid var(--laranja);margin-bottom:15px;border-radius:4px;min-height:50px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:700px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid #e5e5e5;font-size:14px}
+th{background:#f0f2f5;color:var(--azul)}
+.badge{display:inline-block;padding:6px 9px;border-radius:20px;font-size:12px;font-weight:700}
+.ok{background:#dff2d2;color:#286b12}
+.soon{background:#fff0d2;color:#945400}
+.expired{background:#fbdada;color:#a00000}
+.empty{text-align:center;padding:25px;color:var(--cinza)}
+.mobile-nav{display:none}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#222;color:white;padding:13px 20px;border-radius:8px;z-index:20;max-width:90%;text-align:center}
+footer{text-align:center;color:#777;font-size:12px;padding:20px}
+@media(max-width:850px){
+.layout{grid-template-columns:1fr}
+.sidebar{display:none}
+.mobile-nav{display:flex;overflow-x:auto;background:var(--azul2);padding:7px;gap:5px}
+.mobile-nav .nav-btn{white-space:nowrap;width:auto;margin:0;padding:12px}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+main{padding:16px}
+}
+@media(max-width:520px){
+.login-card{padding:22px 17px}
+.brand{margin-bottom:25px}
+.brand-mark{width:52px;height:52px}
+.cards{gap:9px}
+.card{padding:14px}
+.card strong{font-size:25px}
+main{padding:13px}
+.panel{padding:16px}
+.grid{grid-template-columns:1fr}
+.full{grid-column:auto}
+.app-title{font-size:18px}
+.app-header{padding:12px}
+.btn{flex:1}
+.actions .btn{min-width:120px}
+}
+@media print{
+body{background:white}
+.app-header,.sidebar,.mobile-nav,.no-print,footer{display:none!important}
+.layout{display:block}
+main{padding:0;max-width:none}
+.panel{box-shadow:none;padding:0}
+.print-title{display:block!important}
+table{min-width:0}
+th,td{font-size:10px;padding:6px}
+}
+.print-title{display:none}
+</style>
+</head>
+<body>
+
+<section id="loginScreen" class="login-wrap">
+<div class="brand">
+<div class="brand-mark">J</div>
+<div>JGVM</div>
+</div>
+
+<div class="login-card">
+<h1 style="text-align:center">GESTÃO DE PRODUTOS</h1>
+
+<div class="field">
+<label for="accessCode">Código de acesso</label>
+<div class="password-box">
+<input id="accessCode" type="password" placeholder="Introduza o código" autocomplete="current-password">
+<button type="button" id="togglePassword">◉</button>
+</div>
+</div>
+
+<button class="big-btn" id="loginBtn">INICIAR</button>
+<div id="loginMessage" class="msg" role="alert"></div>
+<p class="muted">Acesso básico para utilização local. Não utilize este sistema para guardar dados confidenciais.</p>
+</div>
+</section>
+
+<section id="appScreen" class="hidden">
+<header class="app-header">
+<div>
+<div class="app-title">JGVM | GESTÃO DE PRODUTOS</div>
+<div class="app-sub">Controlo de produtos e validade</div>
+</div>
+<button class="logout" id="logoutBtn">Terminar sessão</button>
+</header>
+
+<div class="mobile-nav" id="mobileNav"></div>
+<div class="layout">
+<nav class="sidebar" id="sideNav"></nav>
+<main id="mainContent"></main>
+</div>
+<footer>JGVM – Sistema local de gestão de produtos</footer>
+</section>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+"use strict";
+// Código de acesso básico. Alterar este valor antes de publicar, se desejar.
+const ACCESS_CODE = "jgvm1024";
+const STORAGE_KEY = "jgvm_produtos_v1";
+
+let products = [];
+let editingId = null;
+let currentView = "dashboard";
+
+const menu = [
+  ["dashboard", "▦", "Painel inicial"],
+  ["form", "＋", "Cadastrar produto"],
+  ["products", "▤", "Lista de produtos"],
+  ["search", "⌕", "Procurar produto"],
+  ["expiry", "◷", "Controlo de validade"],
+  ["reports", "▧", "Relatórios"]
+];
+
+const $ = id => document.getElementById(id);
+
+const todayISO = () => {
+  const d = new Date();
+  return new Date(
+    d.getTime() - d.getTimezoneOffset() * 60000
+  ).toISOString().slice(0, 10);
+};
+
+function loadProducts() {
+  try {
+    products = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) || "[]"
+    );
+
+    if (!Array.isArray(products)) products = [];
+  } catch (e) {
+    products = [];
+  }
+}
+
+function saveProducts() {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(products)
+  );
+}
+
+function notify(text) {
+  $("toast").textContent = text;
+  $("toast").classList.remove("hidden");
+
+  setTimeout(() => {
+    $("toast").classList.add("hidden");
+  }, 2800);
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+
+function daysTo(date) {
+  if (!date) return null;
+
+  const a = new Date(todayISO() + "T00:00:00");
+  const b = new Date(date + "T00:00:00");
+
+  return Math.ceil((b - a) / 86400000);
+}
+
+function expiryInfo(p) {
+  const n = daysTo(p.validade);
+
+  if (n === null) {
+    return {
+      label: "Sem validade",
+      cls: "soon",
+      days: null
+    };
+  }
+
+  if (n < 0) {
+    return {
+      label: "Expirado",
+      cls: "expired",
+      days: n
+    };
+  }
+
+  if (n <= 90) {
+    return {
+      label: n === 0 ? "Expira hoje" : `Expira em ${n} dia(s)`,
+      cls: "soon",
+      days: n
+    };
+  }
+
+  return {
+    label: "Normal",
+    cls: "ok",
+    days: n
+  };
+}
+
+function login() {
+  if ($("accessCode").value === ACCESS_CODE) {
+    sessionStorage.setItem("jgvm_auth", "1");
+    $("loginMessage").textContent = "";
+    showApp();
+  } else {
+    $("loginMessage").textContent =
+      "Código de acesso incorreto. Verifique e tente novamente.";
+
+    $("loginMessage").className = "msg error";
+  }
+}
+
+function showApp() {
+  loadProducts();
+
+  $("loginScreen").classList.add("hidden");
+  $("appScreen").classList.remove("hidden");
+
+  buildNav();
+  render("dashboard");
+}
+
+function logout() {
+  sessionStorage.removeItem("jgvm_auth");
+
+  $("appScreen").classList.add("hidden");
+  $("loginScreen").classList.remove("hidden");
+
+  $("accessCode").value = "";
+}
+
+function buildNav() {
+  const make = () => menu.map(([id, icon, label]) => `
+    <button class="nav-btn ${currentView === id ? "active" : ""}"
+      data-view="${id}">
+      ${icon} &nbsp; ${label}
+    </button>
+  `).join("");
+
+  $("sideNav").innerHTML = make();
+  $("mobileNav").innerHTML = make();
+
+  document.querySelectorAll("[data-view]").forEach(b => {
+    b.addEventListener("click", () => render(b.dataset.view));
+  });
+}
+
+function render(view) {
+  currentView = view;
+  buildNav();
+
+  const m = $("mainContent");
+
+  if (view === "dashboard") m.innerHTML = dashboardHTML();
+  if (view === "form") m.innerHTML = formHTML();
+  if (view === "products") m.innerHTML = productsHTML(products);
+  if (view === "search") m.innerHTML = searchHTML();
+  if (view === "expiry") m.innerHTML = expiryHTML();
+  if (view === "reports") m.innerHTML = reportsHTML();
+
+  bindView();
+}
+
+function dashboardHTML() {
+  const total = products.length;
+
+  const qty = products.reduce(
+    (s, p) => s + (Number(p.quantidade) || 0), 0
+  );
+
+  const soon = products.filter(p => {
+    const n = daysTo(p.validade);
+    return n !== null && n >= 0 && n <= 90;
+  }).length;
+
+  const expired = products.filter(p =>
+    daysTo(p.validade) !== null && daysTo(p.validade) < 0
+  ).length;
+
+  const near = [...products]
+    .filter(p => daysTo(p.validade) !== null)
+    .sort((a, b) => daysTo(a.validade) - daysTo(b.validade))
+    .slice(0, 5);
+
+  return `
+    <h1>Painel inicial</h1>
+
+    <div class="cards">
+      <div class="card">
+        <small>Total de produtos</small>
+        <strong>${total}</strong>
+      </div>
+
+      <div class="card">
+        <small>Unidades em stock</small>
+        <strong>${qty}</strong>
+      </div>
+
+      <div class="card">
+        <small>Validade próxima</small>
+        <strong>${soon}</strong>
+      </div>
+
+      <div class="card">
+        <small>Produtos expirados</small>
+        <strong>${expired}</strong>
+      </div>
+    </div>
+
+    <section class="panel">
+      <h2>Validades mais próximas</h2>
+
+      ${near.length
+        ? tableHTML(near)
+        : '<div class="empty">Ainda não existem produtos cadastrados.</div>'
+      }
+    </section>
+
+    <section class="panel">
+      <h2>Acesso rápido</h2>
+
+      <div class="actions">
+        <button class="btn green" data-go="form">
+          ＋ Cadastrar produto
+        </button>
+
+        <button class="btn" data-go="products">
+          Ver produtos
+        </button>
+
+        <button class="btn orange" data-go="expiry">
+          Ver validades
+        </button>
+      </div>
+    </section>
+  `;
+}
+
+function formHTML() {
+  const p = products.find(x => x.id === editingId) || {};
+
+  return `
+    <h1>${editingId ? "Editar produto" : "Cadastrar produto"}</h1>
+
+    <section class="panel">
+      <form id="productForm">
+
+        <div class="grid">
+
+          ${input("codigo", "Código do produto", p.codigo || "", "text", true)}
+
+          ${input("nome", "Nome do produto", p.nome || "", "text", true)}
+
+          ${input("categoria", "Categoria", p.categoria || "", "text")}
+
+          ${input("quantidade", "Quantidade em stock", p.quantidade ?? "", "number", true)}
+
+          ${input("compra", "Preço de compra (Kz)", p.compra ?? "", "number")}
+
+          ${input("venda", "Preço de venda (Kz)", p.venda ?? "", "number")}
+
+          ${input("entrada", "Data de entrada", p.entrada || todayISO(), "date")}
+
+          ${input("validade", "Data de validade", p.validade || "", "date")}
+
+          <div class="field full">
+            <label for="descricao">Descrição / Observações</label>
+            <textarea id="descricao" rows="3">${escapeHTML(p.descricao || "")}</textarea>
+          </div>
+
+        </div>
+
+        <div class="actions">
+
+          <button class="btn green" type="submit">
+            ${editingId ? "Guardar alterações" : "Guardar produto"}
+          </button>
+
+          <button class="btn gray" type="button" id="clearForm">
+            Limpar
+          </button>
+
+          <button class="btn gray" type="button" id="cancelForm">
+            Cancelar
+          </button>
+
+        </div>
+      </form>
+    </section>
+  `;
+}
+
+function input(id, label, value, type = "text", required = false) {
+  return `
+    <div class="field">
+      <label for="${id}">
+        ${label}${required ? " *" : ""}
+      </label>
+
+      <input
+        id="${id}"
+        type="${type}"
+        value="${escapeHTML(value)}"
+        ${required ? "required" : ""}
+        ${type === "number" ? 'min="0" step="any"' : ""}
+      >
+    </div>
+  `;
+}
+
+function productsHTML(list) {
+  return `
+    <h1>Lista de produtos</h1>
+
+    <section class="panel">
+
+      <input
+        class="search"
+        id="listFilter"
+        placeholder="Pesquisar por nome, código ou categoria..."
+      >
+
+      ${tableHTML(list)}
+
+    </section>
+  `;
+}
+
+function searchHTML() {
+  return `
+    <h1>Procurar produto</h1>
+
+    <section class="panel">
+
+      <input
+        class="search"
+        id="searchInput"
+        placeholder="Escreva o nome, código ou categoria..."
+      >
+
+      <div id="searchResults">
+        ${tableHTML(products)}
+      </div>
+
+    </section>
+  `;
+}
+
+function expiryHTML() {
+  const list = [...products]
+    .filter(p => p.validade)
+    .sort((a, b) => a.validade.localeCompare(b.validade));
+
+  return `
+    <h1>Controlo de validade</h1>
+
+    <section class="panel">
+
+      <p class="muted">
+        Os produtos com validade mais próxima aparecem primeiro.
+        Considera-se próxima a validade dentro dos próximos 90 dias.
+      </p>
+
+      ${tableHTML(list)}
+
+    </section>
+  `;
+}
+
+function tableHTML(list) {
+  if (!list.length) {
+    return '<div class="empty">Nenhum produto encontrado.</div>';
+  }
+
+  return `
+    <div class="table-wrap">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Produto</th>
+            <th>Quantidade</th>
+            <th>Validade</th>
+            <th>Estado</th>
+            <th class="no-print">Acções</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          ${list.map(p => {
+            const e = expiryInfo(p);
+
+            return `
+              <tr>
+
+                <td>${escapeHTML(p.codigo)}</td>
+
+                <td>
+                  <b>${escapeHTML(p.nome)}</b>
+                  <br>
+                  <small>${escapeHTML(p.categoria || "")}</small>
+                </td>
+
+                <td>${Number(p.quantidade) || 0}</td>
+
+                <td>
+                  ${p.validade
+                    ? new Date(p.validade + "T00:00:00").toLocaleDateString("pt-PT")
+                    : "—"
+                  }
+                </td>
+
+                <td>
+                  <span class="badge ${e.cls}">
+                    ${e.label}
+                  </span>
+                </td>
+
+                <td class="no-print">
+
+                  <button class="btn orange" data-edit="${p.id}">
+                    Editar
+                  </button>
+
+                  <button class="btn" data-stock="${p.id}">
+                    Stock
+                  </button>
+
+                  <button class="btn red" data-delete="${p.id}">
+                    Eliminar
+                  </button>
+
+                </td>
+
+              </tr>
+            `;
+          }).join("")}
+
+        </tbody>
+
+      </table>
+
+    </div>
+  `;
+}
+
+function reportsHTML() {
+  return `
+    <h1>Relatórios</h1>
+
+    <section class="panel">
+
+      <h2>Relatório de produtos</h2>
+
+      <div class="field">
+        <label for="reportType">Tipo de relatório</label>
+
+        <select id="reportType">
+          <option value="all">Todos os produtos</option>
+          <option value="soon">Validade próxima (até 90 dias)</option>
+          <option value="expired">Produtos expirados</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="whatsappNumber">
+          Número de WhatsApp do destinatário
+        </label>
+
+        <input
+          id="whatsappNumber"
+          type="tel"
+          placeholder="Ex.: 244923000000"
+        >
+      </div>
+
+      <p class="muted">
+        Para enviar o PDF: gere/imprima o relatório e escolha
+        “Guardar como PDF”. Depois, anexe o ficheiro na conversa
+        do WhatsApp que será aberta.
+      </p>
+
+      <div class="actions">
+
+        <button class="btn green" id="printReport">
+          GERAR / IMPRIMIR RELATÓRIO
+        </button>
+
+        <button class="btn" id="whatsappBtn">
+          ABRIR WHATSAPP
+        </button>
+
+      </div>
+
+    </section>
+
+    <section class="panel">
+
+      <h2>Pré-visualização</h2>
+
+      <div id="reportPreview">
+        ${reportTable(products)}
+      </div>
+
+    </section>
+  `;
+}
+
+function reportList() {
+  const type = $("reportType")?.value || "all";
+
+  return products.filter(p =>
+    type === "soon"
+      ? daysTo(p.validade) !== null &&
+        daysTo(p.validade) >= 0 &&
+        daysTo(p.validade) <= 90
+
+      : type === "expired"
+        ? daysTo(p.validade) !== null &&
+          daysTo(p.validade) < 0
+
+        : true
+  );
+}
+
+function reportTable(list) {
+  return `
+    <div class="print-title">
+      <h2>JGVM – Relatório de produtos</h2>
+      <p>Emitido em: ${new Date().toLocaleString("pt-PT")}</p>
+    </div>
+
+    ${tableHTML(list)
+      .replace(/<th class="no-print">Acções<\/th>/, "")
+      .replace(/<td class="no-print">[\s\S]*?<\/td>/g, "")
+    }
+  `;
+}
+function bindView() {
+
+  document.querySelectorAll("[data-go]").forEach(b => {
+    b.addEventListener("click", () => render(b.dataset.go));
+  });
+
+  document.querySelectorAll("[data-edit]").forEach(b => {
+    b.addEventListener("click", () => {
+      editingId = b.dataset.edit;
+      render("form");
+    });
+  });
+
+  document.querySelectorAll("[data-delete]").forEach(b => {
+    b.addEventListener("click", () => deleteProduct(b.dataset.delete));
+  });
+
+  document.querySelectorAll("[data-stock]").forEach(b => {
+    b.addEventListener("click", () => updateStock(b.dataset.stock));
+  });
+
+  const form = $("productForm");
+
+  if (form) {
+    $("clearForm").onclick = () => {
+      form.reset();
+    };
+
+    $("cancelForm").onclick = () => {
+      editingId = null;
+      render("products");
+    };
+
+    form.onsubmit = saveProduct;
+  }
+
+  const lf = $("listFilter");
+
+  if (lf) {
+    lf.oninput = () => {
+      const q = lf.value.toLowerCase();
+
+      const filtered = products.filter(p =>
+        [p.nome, p.codigo, p.categoria]
+          .join(" ")
+          .toLowerCase()
+          .includes(q)
+      );
+
+      $("mainContent").querySelector(".panel").innerHTML = `
+        <input
+          class="search"
+          id="listFilter"
+          value="${escapeHTML(lf.value)}"
+          placeholder="Pesquisar..."
+        >
+        ${tableHTML(filtered)}
+      `;
+
+      bindView();
+    };
+  }
+
+  const si = $("searchInput");
+
+  if (si) {
+    si.oninput = () => {
+      const q = si.value.toLowerCase();
+
+      $("searchResults").innerHTML = tableHTML(
+        products.filter(p =>
+          [p.nome, p.codigo, p.categoria]
+            .join(" ")
+            .toLowerCase()
+            .includes(q)
+        )
+      );
+
+      bindActionButtons();
+    };
+  }
+
+  if ($("reportType")) {
+    $("reportType").onchange = () => {
+      $("reportPreview").innerHTML = reportTable(reportList());
+    };
+  }
+
+  if ($("printReport")) {
+    $("printReport").onclick = () => {
+      const list = reportList();
+
+      if (!list.length) {
+        notify("Não há produtos neste relatório.");
+        return;
+      }
+
+      const old = $("mainContent").innerHTML;
+
+      $("mainContent").innerHTML = `
+        <section class="panel">
+          ${reportTable(list)}
+        </section>
+      `;
+
+      window.print();
+
+      $("mainContent").innerHTML = old;
+      bindView();
+    };
+  }
+
+  if ($("whatsappBtn")) {
+    $("whatsappBtn").onclick = () => {
+
+      const raw = $("whatsappNumber").value.replace(/\D/g, "");
+
+      if (raw.length < 9) {
+        notify("Introduza um número de WhatsApp válido, com indicativo do país.");
+        return;
+      }
+
+      const list = reportList();
+
+      const type = $("reportType").selectedOptions[0].text;
+
+      const msg =
+        `JGVM – Relatório: ${type}. Total de produtos: ${list.length}. O PDF será anexado manualmente nesta conversa.`;
+
+      window.open(
+        `https://wa.me/${raw}?text=${encodeURIComponent(msg)}`,
+        "_blank"
+      );
+    };
+  }
+}
+
+function bindActionButtons() {
+
+  document.querySelectorAll("[data-edit]").forEach(b => {
+    b.onclick = () => {
+      editingId = b.dataset.edit;
+      render("form");
+    };
+  });
+
+  document.querySelectorAll("[data-delete]").forEach(b => {
+    b.onclick = () => deleteProduct(b.dataset.delete);
+  });
+
+  document.querySelectorAll("[data-stock]").forEach(b => {
+    b.onclick = () => updateStock(b.dataset.stock);
+  });
+}
+
+function saveProduct(ev) {
+
+  ev.preventDefault();
+
+  const p = {
+    id: editingId ||
+      String(Date.now()) + Math.random().toString(16).slice(2),
+
+    codigo: $("codigo").value.trim(),
+    nome: $("nome").value.trim(),
+    categoria: $("categoria").value.trim(),
+    quantidade: Number($("quantidade").value),
+    compra: Number($("compra").value) || 0,
+    venda: Number($("venda").value) || 0,
+    entrada: $("entrada").value,
+    validade: $("validade").value,
+    descricao: $("descricao").value.trim()
+  };
+
+  if (!p.nome || !p.codigo) {
+    notify("Preencha o código e o nome do produto.");
+    return;
+  }
+
+  if (p.validade && p.entrada && p.validade < p.entrada) {
+    notify("A validade não pode ser anterior à data de entrada.");
+    return;
+  }
+
+  const duplicate = products.find(x =>
+    x.codigo.toLowerCase() === p.codigo.toLowerCase() &&
+    x.id !== p.id
+  );
+
+  if (duplicate) {
+    notify("Já existe um produto com esse código.");
+    return;
+  }
+
+  if (editingId) {
+    products = products.map(x =>
+      x.id === editingId ? p : x
+    );
+  } else {
+    products.push(p);
+  }
+
+  saveProducts();
+
+  editingId = null;
+
+  notify("Produto guardado com sucesso.");
+
+  render("products");
+}
+
+function deleteProduct(id) {
+
+  const p = products.find(x => x.id === id);
+
+  if (!p) return;
+
+  if (confirm(`Tem a certeza de que deseja eliminar "${p.nome}"?`)) {
+
+    products = products.filter(x => x.id !== id);
+
+    saveProducts();
+
+    notify("Produto eliminado.");
+
+    render(currentView);
+  }
+}
+
+function updateStock(id) {
+
+  const p = products.find(x => x.id === id);
+
+  if (!p) return;
+
+  const value = prompt(
+    `Quantidade actual: ${p.quantidade}\nIntroduza a nova quantidade:`,
+    p.quantidade
+  );
+
+  if (value === null) return;
+
+  if (
+    value.trim() === "" ||
+    !Number.isFinite(Number(value)) ||
+    Number(value) < 0
+  ) {
+    notify("Quantidade inválida.");
+    return;
+  }
+
+  p.quantidade = Number(value);
+
+  saveProducts();
+
+  notify("Stock actualizado.");
+
+  render(currentView);
+}
+
+// Eventos dos botões de acesso
+$("loginBtn").addEventListener("click", login);
+
+$("accessCode").addEventListener("keydown", e => {
+  if (e.key === "Enter") login();
+});
+
+$("togglePassword").onclick = () => {
+  $("accessCode").type =
+    $("accessCode").type === "password"
+      ? "text"
+      : "password";
+};
+
+$("logoutBtn").onclick = logout;
+
+// Verificar sessão
+if (sessionStorage.getItem("jgvm_auth") === "1") {
+  showApp();
+}
+
+</script>
+</body>
+</html>
